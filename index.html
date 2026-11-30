@@ -20,12 +20,10 @@
 <body>
     <div class="container" id="header">
         <div class="row">
-            <!-- TODO: venue -->
             <h2 class="col-md-12 text-center" id="title">
-                SHrank: A Memory-Efficient Optimizer for<br>
-                Spherical Harmonics in 3D Gaussian Splatting<br>
+                SHrank: A Memory-Efficient Optimizer for Spherical Harmonics in 3D Gaussian Splatting<br>
                 <small>
-                    &nbsp;
+                    arXiv 2026
                 </small>
             </h2>
         </div>
@@ -95,35 +93,70 @@
             </div>
         </div>
 
-        <div class="row" id="teaser">
-            <div class="col-md-8 col-md-offset-2 teaser-inner">
-                <div class="hero">
-                    <img src="img/teaser/hero.jpg" alt="SHrank reconstruction of MatrixCity (aerial view)">
-                    <!-- crop box: x=721, y=171, size=416 on the 1920x1080 render -->
-                    <div class="hero-crop"></div>
+        <div class="row" id="gallery">
+            <div class="col-md-10 col-md-offset-1">
+                <div class="panel-stack">
+                    <div class="panel-view active" id="view-teaser">
+                        <div class="teaser-inner">
+                            <div class="hero">
+                                <img src="img/teaser/hero.jpg" alt="SHrank reconstruction of MatrixCity (aerial view)">
+                                <!-- crop box: x=721, y=171, size=416 on the 1920x1080 render -->
+                                <div class="hero-crop"></div>
+                            </div>
+
+                            <div class="teaser-crops">
+                                <figure>
+                                    <figcaption>Ground truth</figcaption>
+                                    <img src="img/teaser/gt_crop.jpg" alt="Ground truth">
+                                    <div class="crop-stat">&nbsp;</div>
+                                </figure>
+                                <figure>
+                                    <figcaption>Adam</figcaption>
+                                    <img src="img/teaser/adam_crop.jpg" alt="Adam">
+                                    <div class="crop-stat">10.0M Gaussians</div>
+                                </figure>
+                                <figure>
+                                    <figcaption>SHrank (ours)</figcaption>
+                                    <img src="img/teaser/ours_crop.jpg" alt="SHrank">
+                                    <div class="crop-stat"><b>25.3M</b> Gaussians</div>
+                                </figure>
+                            </div>
+
+                            <p class="figure-caption">
+                                With the same 12&nbsp;GB GPU, SHrank fits 2.5&times; more Gaussians.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="panel-view" id="view-method">
+                        <img class="paper-figure fig-wide" src="img/figures/method.svg" alt="SH optimizer kernels and buffers for Adam and SHrank">
+                        <p class="figure-caption">
+                            The SH optimizer under (a) Adam and (b) SHrank. We drop the first moment, pool the second moment per Gaussian, rebuild the rank-1 SH gradient on-the-fly, and store primals in fp16, all in one fused kernel.
+                        </p>
+                    </div>
+
+                    <div class="panel-view" id="view-scaling">
+                        <img class="paper-figure fig-md" src="img/figures/sweep.svg" alt="Peak VRAM and speedup versus Gaussian count">
+                        <p class="figure-caption">
+                            On a single L40S, SHrank fits 2.6&times; more Gaussians than Adam and trains 1.9&ndash;2.5&times; faster.
+                        </p>
+                    </div>
                 </div>
 
-                <div class="teaser-crops">
-                    <figure>
-                        <figcaption>Ground truth</figcaption>
-                        <img src="img/teaser/gt_crop.jpg" alt="Ground truth">
-                        <div class="crop-stat">&nbsp;</div>
-                    </figure>
-                    <figure>
-                        <figcaption>Adam</figcaption>
-                        <img src="img/teaser/adam_crop.jpg" alt="Adam">
-                        <div class="crop-stat">10.0M Gaussians</div>
-                    </figure>
-                    <figure>
-                        <figcaption>SHrank (ours)</figcaption>
-                        <img src="img/teaser/ours_crop.jpg" alt="SHrank">
-                        <div class="crop-stat"><b>25.3M</b> Gaussians</div>
-                    </figure>
+                <div class="thumbs">
+                    <button class="thumb active" data-view="view-teaser">
+                        <img src="img/teaser/hero.jpg" alt="">
+                        <span>Teaser</span>
+                    </button>
+                    <button class="thumb" data-view="view-method">
+                        <img src="img/figures/method.svg" alt="">
+                        <span>Method</span>
+                    </button>
+                    <button class="thumb" data-view="view-scaling">
+                        <img src="img/figures/sweep.svg" alt="">
+                        <span>Scaling</span>
+                    </button>
                 </div>
-
-                <p class="teaser-caption">
-                    With the same 12&nbsp;GB GPU, SHrank fits 2.5&times; more Gaussians.
-                </p>
             </div>
         </div>
 
