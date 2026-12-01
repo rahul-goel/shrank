@@ -56,13 +56,9 @@
     <div class="container" id="main">
         <br>
         <div class="row">
-            <!-- TODO: fill in the hrefs once the paper, supplementary and code are public -->
+            <!-- TODO: fill in the Code href once public; add Paper / Supplementary when the paper is final -->
             <div class="col-md-8 col-md-offset-2 text-center">
-                <a href="">Paper</a>
-                /
-                <a href="">Supplementary</a>
-                /
-                <a href="">arXiv</a>
+                <a href="https://arxiv.org/abs/2611.38391">arXiv</a>
                 /
                 <a href="">Code</a>
             </div>
@@ -129,14 +125,14 @@
                     </div>
 
                     <div class="panel-view" id="view-method">
-                        <img class="paper-figure fig-wide" src="img/figures/method.svg" alt="SH optimizer kernels and buffers for Adam and SHrank">
+                        <img class="paper-figure fig-wide" src="img/figures/method.png" alt="SH optimizer kernels and buffers for Adam and SHrank">
                         <p class="figure-caption">
                             The SH optimizer under (a) Adam and (b) SHrank. We drop the first moment, pool the second moment per Gaussian, rebuild the rank-1 SH gradient on-the-fly, and store primals in fp16, all in one fused kernel.
                         </p>
                     </div>
 
                     <div class="panel-view" id="view-scaling">
-                        <img class="paper-figure fig-md" src="img/figures/sweep.svg" alt="Peak VRAM and speedup versus Gaussian count">
+                        <img class="paper-figure fig-md" src="img/figures/sweep.png" alt="Peak VRAM and speedup versus Gaussian count">
                         <p class="figure-caption">
                             On a single L40S, SHrank fits 2.6&times; more Gaussians than Adam and trains 1.9&ndash;2.5&times; faster.
                         </p>
@@ -149,18 +145,17 @@
                         <span>Teaser</span>
                     </button>
                     <button class="thumb" data-view="view-method">
-                        <img src="img/figures/method.svg" alt="">
+                        <img src="img/figures/method.png" alt="">
                         <span>Method</span>
                     </button>
                     <button class="thumb" data-view="view-scaling">
-                        <img src="img/figures/sweep.svg" alt="">
+                        <img src="img/figures/sweep.png" alt="">
                         <span>Scaling</span>
                     </button>
                 </div>
             </div>
         </div>
 
-        <!-- TODO: uncomment once the arXiv ID / venue is known, and fill in the final BibTeX entry
         <div class="row">
             <div class="col-md-8 col-md-offset-2">
                 <h3>
@@ -168,16 +163,18 @@
                 </h3>
                 <div class="form-group col-md-10 col-md-offset-1">
                     <textarea id="bibtex" class="form-control" readonly>
-@article{goel2026shrank,
-    author = {Goel, Rahul and Mahmoud, Ahmed H. and Ragan-Kelley, Jonathan and Durand, Fr{\'e}do},
+@misc{goel2026shrank,
     title = {{SHrank}: A Memory-Efficient Optimizer for Spherical Harmonics in 3D Gaussian Splatting},
-    journal = {},
-    year = {2026}
+    author = {Rahul Goel and Ahmed H. Mahmoud and Jonathan Ragan-Kelley and Fr{\'e}do Durand},
+    year = {2026},
+    eprint = {2611.38391},
+    archivePrefix = {arXiv},
+    primaryClass = {cs.CV},
+    url = {https://arxiv.org/abs/2611.38391}
 }</textarea>
                 </div>
             </div>
         </div>
-        -->
 
         <div class="row" id="credit">
             <div class="col-md-8 col-md-offset-2">
