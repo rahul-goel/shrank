@@ -55,8 +55,7 @@ class _Rasterize(torch.autograd.Function):
         moments_scales: torch.Tensor,
         moments_rotations: torch.Tensor,
         moments_opacities: torch.Tensor,
-        moments_sh_coefficients_0: torch.Tensor,
-        moments_sh_coefficients_rest: torch.Tensor,
+        sh_second_moment: torch.Tensor,
         densification_info: torch.Tensor,
         rasterizer_settings: RasterizerSettings,
     ) -> 'tuple[torch.Tensor, torch.Tensor]':
@@ -92,8 +91,7 @@ class _Rasterize(torch.autograd.Function):
         ctx.moments_scales = moments_scales
         ctx.moments_rotations = moments_rotations
         ctx.moments_opacities = moments_opacities
-        ctx.moments_sh_coefficients_0 = moments_sh_coefficients_0
-        ctx.moments_sh_coefficients_rest = moments_sh_coefficients_rest
+        ctx.sh_second_moment = sh_second_moment
         ctx.densification_info = densification_info
         ctx.mark_non_differentiable(means)
         ctx.mark_non_differentiable(scales)
@@ -105,8 +103,7 @@ class _Rasterize(torch.autograd.Function):
         ctx.mark_non_differentiable(moments_scales)
         ctx.mark_non_differentiable(moments_rotations)
         ctx.mark_non_differentiable(moments_opacities)
-        ctx.mark_non_differentiable(moments_sh_coefficients_0)
-        ctx.mark_non_differentiable(moments_sh_coefficients_rest)
+        ctx.mark_non_differentiable(sh_second_moment)
         ctx.mark_non_differentiable(densification_info)
         return image, autograd_dummy
 
@@ -116,7 +113,7 @@ class _Rasterize(torch.autograd.Function):
         ctx: Any,
         grad_image: torch.Tensor,
         _,
-    ) -> 'tuple[None, None, None, None, None, None, None, None, None, None, None, None, None, None, None]':
+    ) -> 'tuple[None, None, None, None, None, None, None, None, None, None, None, None, None, None]':
         _C.backward(
             ctx.densification_info,
             ctx.means,
@@ -129,8 +126,7 @@ class _Rasterize(torch.autograd.Function):
             ctx.moments_scales,
             ctx.moments_rotations,
             ctx.moments_opacities,
-            ctx.moments_sh_coefficients_0,
-            ctx.moments_sh_coefficients_rest,
+            ctx.sh_second_moment,
             grad_image,
             *ctx.saved_tensors,
             *ctx.rasterizer_settings.as_tuple(),
@@ -148,8 +144,7 @@ class _Rasterize(torch.autograd.Function):
             None,  # moments_scales
             None,  # moments_rotations
             None,  # moments_opacities
-            None,  # moments_sh_coefficients_0
-            None,  # moments_sh_coefficients_rest
+            None,  # sh_second_moment
             None,  # densification_info
             None,  # rasterizer_settings
         )
@@ -169,8 +164,7 @@ def diff_rasterize(
     moments_scales: torch.Tensor = None,
     moments_rotations: torch.Tensor = None,
     moments_opacities: torch.Tensor = None,
-    moments_sh_coefficients_0: torch.Tensor = None,
-    moments_sh_coefficients_rest: torch.Tensor = None,
+    sh_second_moment: torch.Tensor = None,
 ) -> torch.Tensor:
     return _Rasterize.apply(
         autograd_dummy,
@@ -184,8 +178,7 @@ def diff_rasterize(
         torch.empty(0) if moments_scales is None else moments_scales,
         torch.empty(0) if moments_rotations is None else moments_rotations,
         torch.empty(0) if moments_opacities is None else moments_opacities,
-        torch.empty(0) if moments_sh_coefficients_0 is None else moments_sh_coefficients_0,
-        torch.empty(0) if moments_sh_coefficients_rest is None else moments_sh_coefficients_rest,
+        torch.empty(0) if sh_second_moment is None else sh_second_moment,
         densification_info,
         rasterizer_settings,
     )

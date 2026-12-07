@@ -37,8 +37,7 @@ class Gaussians(torch.nn.Module):
         self.lr_means_scheduler = None
         # adam moments
         self.moments_means = torch.empty(0)
-        self.moments_sh_coefficients_0 = torch.empty(0)
-        self.moments_sh_coefficients_rest = torch.empty(0)
+        self.sh_second_moment = torch.empty(0)  # shrank: one second moment per Gaussian for all its SH coefficients
         self.moments_scales = torch.empty(0)
         self.moments_rotations = torch.empty(0)
         self.moments_opacities = torch.empty(0)
@@ -81,7 +80,7 @@ class Gaussians(torch.nn.Module):
     @property
     def sh_coefficients(self) -> torch.Tensor:
         """Returns the Gaussians' SH coefficients for all bases (N, (max_degree + 1) ** 2, 3)."""
-        return torch.cat([self._sh_coefficients_0, self._sh_coefficients_rest], dim=1)
+        return torch.cat([self._sh_coefficients_0, self._sh_coefficients_rest.float()], dim=1)
 
     @property
     def sh_coefficients_0(self) -> torch.Tensor:
@@ -90,7 +89,7 @@ class Gaussians(torch.nn.Module):
 
     @property
     def sh_coefficients_rest(self) -> torch.Tensor:
-        """Returns the Gaussians' SH coefficients for all view-dependent bases (N, (max_degree + 1) ** 2 - 1, 3)."""
+        """Returns the Gaussians' SH coefficients for all view-dependent bases (N, (max_degree + 1) ** 2 - 1, 3), stored as float16."""
         return self._sh_coefficients_rest
 
     @property
@@ -123,7 +122,7 @@ class Gaussians(torch.nn.Module):
             sh_coefficients_0 = torch.full((n_initial_gaussians, 1, 3), fill_value=rgb_to_sh0(0.5), dtype=torch.float32, device='cuda')
         else:
             sh_coefficients_0 = rgb_to_sh0(point_cloud.colors.cuda()[:, None, :])
-        sh_coefficients_rest = torch.zeros((n_initial_gaussians, (self.max_sh_degree + 1) ** 2 - 1, 3), dtype=torch.float32, device='cuda')
+        sh_coefficients_rest = torch.zeros((n_initial_gaussians, (self.max_sh_degree + 1) ** 2 - 1, 3), dtype=torch.float16, device='cuda')
         # initial scales
         distances = compute_root_mean_squared_knn_distances(means)
         scales = distances.log()[..., None].repeat(1, 3)
@@ -143,8 +142,7 @@ class Gaussians(torch.nn.Module):
         self._opacities = opacities.contiguous()
         # setup adam moments
         self.moments_means = torch.zeros(*self.means.shape, 2, dtype=torch.float32, device='cuda')
-        self.moments_sh_coefficients_0 = torch.zeros(*self._sh_coefficients_0.shape, 2, dtype=torch.float32, device='cuda')
-        self.moments_sh_coefficients_rest = torch.zeros(*self._sh_coefficients_rest.shape, 2, dtype=torch.float32, device='cuda')
+        self.sh_second_moment = torch.zeros(n_initial_gaussians, dtype=torch.float32, device='cuda')
         self.moments_scales = torch.zeros(*self._scales.shape, 2, dtype=torch.float32, device='cuda')
         self.moments_rotations = torch.zeros(*self._rotations.shape, 2, dtype=torch.float32, device='cuda')
         self.moments_opacities = torch.zeros(*self._opacities.shape, 2, dtype=torch.float32, device='cuda')
@@ -182,8 +180,7 @@ class Gaussians(torch.nn.Module):
         self._rotations.data = self._rotations[valid_mask].contiguous()
 
         self.moments_means = self.moments_means[valid_mask].contiguous()
-        self.moments_sh_coefficients_0 = self.moments_sh_coefficients_0[valid_mask].contiguous()
-        self.moments_sh_coefficients_rest = self.moments_sh_coefficients_rest[valid_mask].contiguous()
+        self.sh_second_moment = self.sh_second_moment[valid_mask].contiguous()
         self.moments_opacities = self.moments_opacities[valid_mask].contiguous()
         self.moments_scales = self.moments_scales[valid_mask].contiguous()
         self.moments_rotations = self.moments_rotations[valid_mask].contiguous()
@@ -201,8 +198,7 @@ class Gaussians(torch.nn.Module):
         self._rotations.data = self._rotations[ordering].contiguous()
 
         self.moments_means = self.moments_means[ordering].contiguous()
-        self.moments_sh_coefficients_0 = self.moments_sh_coefficients_0[ordering].contiguous()
-        self.moments_sh_coefficients_rest = self.moments_sh_coefficients_rest[ordering].contiguous()
+        self.sh_second_moment = self.sh_second_moment[ordering].contiguous()
         self.moments_opacities = self.moments_opacities[ordering].contiguous()
         self.moments_scales = self.moments_scales[ordering].contiguous()
         self.moments_rotations = self.moments_rotations[ordering].contiguous()
@@ -250,8 +246,7 @@ class Gaussians(torch.nn.Module):
         self._scales.data = torch.cat([self._scales, duplicated_scales, split_scales])
         self._rotations.data = torch.cat([self._rotations, duplicated_rotations, split_rotations])
         self.moments_means = torch.cat([self.moments_means, torch.zeros((n_new_gaussians, *self.moments_means.shape[1:]), dtype=torch.float32, device='cuda')])
-        self.moments_sh_coefficients_0 = torch.cat([self.moments_sh_coefficients_0, torch.zeros((n_new_gaussians, *self.moments_sh_coefficients_0.shape[1:]), dtype=torch.float32, device='cuda')])
-        self.moments_sh_coefficients_rest = torch.cat([self.moments_sh_coefficients_rest, torch.zeros((n_new_gaussians, *self.moments_sh_coefficients_rest.shape[1:]), dtype=torch.float32, device='cuda')])
+        self.sh_second_moment = torch.cat([self.sh_second_moment, torch.zeros(n_new_gaussians, dtype=torch.float32, device='cuda')])
         self.moments_opacities = torch.cat([self.moments_opacities, torch.zeros((n_new_gaussians, *self.moments_opacities.shape[1:]), dtype=torch.float32, device='cuda')])
         self.moments_scales = torch.cat([self.moments_scales, torch.zeros((n_new_gaussians, *self.moments_scales.shape[1:]), dtype=torch.float32, device='cuda')])
         self.moments_rotations = torch.cat([self.moments_rotations, torch.zeros((n_new_gaussians, *self.moments_rotations.shape[1:]), dtype=torch.float32, device='cuda')])
@@ -289,8 +284,7 @@ class Gaussians(torch.nn.Module):
 
         # moments no longer needed
         self.moments_means = None
-        self.moments_sh_coefficients_0 = None
-        self.moments_sh_coefficients_rest = None
+        self.sh_second_moment = None
         self.moments_opacities = None
         self.moments_scales = None
         self.moments_rotations = None
@@ -306,7 +300,7 @@ class Gaussians(torch.nn.Module):
         # construct attributes
         means = self.means.detach().contiguous().cpu().numpy()
         sh_0 = self.sh_coefficients_0.detach().transpose(1, 2).flatten(start_dim=1).contiguous().cpu().numpy()
-        sh_rest = self.sh_coefficients_rest.detach().transpose(1, 2).flatten(start_dim=1).contiguous().cpu().numpy()
+        sh_rest = self.sh_coefficients_rest.detach().float().transpose(1, 2).flatten(start_dim=1).contiguous().cpu().numpy()
         opacities = self.raw_opacities.detach().contiguous().cpu().numpy()  # most viewers expect unactivated opacities
         scales = self.raw_scales.detach().contiguous().cpu().numpy()  # most viewers expect unactivated scales
         rotations = self.rotations.detach().contiguous().cpu().numpy()

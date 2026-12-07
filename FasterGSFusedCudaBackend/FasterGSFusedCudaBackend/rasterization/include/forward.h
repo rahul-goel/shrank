@@ -2,6 +2,7 @@
 
 #include "buffer_utils.h"
 #include "helper_math.h"
+#include <cuda_fp16.h>
 #include <functional>
 #include <tuple>
 
@@ -17,7 +18,7 @@ namespace faster_gs::rasterization {
         const float4* rotations,
         const float* opacities,
         const float3* sh_coefficients_0,
-        const float3* sh_coefficients_rest,
+        const __half* sh_coefficients_rest,   // [N, total_sh_bases, 3] float16 (shrank)
         const float4* w2c,
         const float3* cam_position,
         const float3* bg_color,

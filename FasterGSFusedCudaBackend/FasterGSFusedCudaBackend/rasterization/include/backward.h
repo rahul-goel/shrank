@@ -1,6 +1,7 @@
 #pragma once
 
 #include "helper_math.h"
+#include <cuda_fp16.h>
 #include <functional>
 
 namespace faster_gs::rasterization {
@@ -13,13 +14,12 @@ namespace faster_gs::rasterization {
         float4* rotations,
         float* opacities,
         float3* sh_coefficients_0,
-        float3* sh_coefficients_rest,
+        __half* sh_coefficients_rest,   // [N, total_sh_bases, 3] float16 (shrank)
         float2* moments_means,
         float2* moments_scales,
         float2* moments_rotations,
         float2* moments_opacities,
-        float2* moments_sh_coefficients_0,
-        float2* moments_sh_coefficients_rest,
+        float* sh_second_moment,        // [N] shrank's one second moment per Gaussian (replaces the SH Adam moments)
         const float4* w2c,
         const float3* cam_position,
         const float3* bg_color,

@@ -18,7 +18,7 @@ std::tuple<int, int, int> faster_gs::rasterization::forward(
     const float4* rotations,
     const float* opacities,
     const float3* sh_coefficients_0,
-    const float3* sh_coefficients_rest,
+    const __half* sh_coefficients_rest,
     const float4* w2c,
     const float3* cam_position,
     const float3* bg_color,

@@ -13,13 +13,12 @@ void faster_gs::rasterization::backward(
     float4* rotations,
     float* opacities,
     float3* sh_coefficients_0,
-    float3* sh_coefficients_rest,
+    __half* sh_coefficients_rest,
     float2* moments_means,
     float2* moments_scales,
     float2* moments_rotations,
     float2* moments_opacities,
-    float2* moments_sh_coefficients_0,
-    float2* moments_sh_coefficients_rest,
+    float* sh_second_moment,
     const float4* w2c,
     const float3* cam_position,
     const float3* bg_color,
@@ -101,19 +100,21 @@ void faster_gs::rasterization::backward(
 
     const float step_size_means = current_mean_lr * bias_correction1_rcp;
 
-    kernels::backward::preprocess_backward_cu<<<div_round_up(n_primitives, config::block_size_preprocess_backward), config::block_size_preprocess_backward, config::block_size_preprocess_backward * total_sh_bases * sizeof(float3), stream>>>(
+    // shrank: the SH coefficients are stepped inside preprocess_backward_cu (visible and invisible Gaussians alike)
+    const shrank::Buffers sh_buffers{sh_coefficients_0, sh_coefficients_rest, sh_second_moment, static_cast<unsigned int>(total_sh_bases)};
+    const shrank::StepConstants sh_step = shrank::make_step_constants(
+        adam_step_count, config::lr_sh_coefficients_0, config::lr_sh_coefficients_rest, config::beta2, config::epsilon);
+    kernels::backward::preprocess_backward_cu<<<div_round_up(n_primitives, config::block_size_preprocess_backward), config::block_size_preprocess_backward, 0, stream>>>(
         means,
         scales,
         rotations,
         opacities,
-        sh_coefficients_0,
-        sh_coefficients_rest,
+        sh_buffers,
+        sh_step,
         moments_means,
         moments_scales,
         moments_rotations,
         moments_opacities,
-        moments_sh_coefficients_0,
-        moments_sh_coefficients_rest,
         w2c,
         cam_position,
         primitive_buffers.n_touched_tiles,
@@ -183,17 +184,5 @@ void faster_gs::rasterization::backward(
         bias_correction2_sqrt_rcp
     );
     CHECK_CUDA(config::debug, "adam_step_invisible (opacities)")
-
-    const float step_size_sh_coefficients_0 = config::lr_sh_coefficients_0 * bias_correction1_rcp;
-    const int n_elements_sh_coefficients_0 = n_primitives * 3;
-    kernels::backward::adam_step_invisible<3><<<div_round_up(n_elements_sh_coefficients_0, config::block_size_adam_step_invisible), config::block_size_adam_step_invisible, 0, stream>>>(
-        primitive_buffers.n_touched_tiles,
-        reinterpret_cast<float*>(sh_coefficients_0),
-        moments_sh_coefficients_0,
-        n_elements_sh_coefficients_0,
-        step_size_sh_coefficients_0,
-        bias_correction2_sqrt_rcp
-    );
-    CHECK_CUDA(config::debug, "adam_step_invisible (sh_coefficients_0)");
 
 }

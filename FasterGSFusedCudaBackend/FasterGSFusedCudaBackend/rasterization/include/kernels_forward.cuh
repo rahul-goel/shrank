@@ -2,7 +2,7 @@
 
 #include "rasterization_config.h"
 #include "kernel_utils.cuh"
-#include "sh_utils.cuh"
+#include "shrank.cuh"
 #include "buffer_utils.h"
 #include "helper_math.h"
 #include "utils.h"
@@ -37,7 +37,7 @@ namespace faster_gs::rasterization::kernels::forward {
         const float4* __restrict__ rotations,
         const float* __restrict__ opacities,
         const float3* __restrict__ sh_coefficients_0,
-        const float3* __restrict__ sh_coefficients_rest,
+        const __half* __restrict__ sh_coefficients_rest,
         const float4* __restrict__ w2c,
         const float3* __restrict__ cam_position,
         uint* __restrict__ primitive_depth_keys,
@@ -206,10 +206,9 @@ namespace faster_gs::rasterization::kernels::forward {
         primitive_screen_bounds[primitive_idx] = screen_bounds;
         primitive_mean2d[primitive_idx] = mean2d;
         primitive_conic_opacity[primitive_idx] = make_float4(conic, opacity);
-        const float3 color = convert_sh_to_color(
-            sh_coefficients_0, sh_coefficients_rest,
-            mean3d, cam_position[0],
-            primitive_idx, active_sh_bases, total_sh_bases
+        const float3 color = shrank::sh_to_color(
+            sh_coefficients_0, sh_coefficients_rest, total_sh_bases,
+            primitive_idx, mean3d, cam_position[0], active_sh_bases
         );
         primitive_color[primitive_idx] = color;
 
