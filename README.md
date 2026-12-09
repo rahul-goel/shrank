@@ -1,9 +1,5 @@
 # SHrank: A Memory-Efficient Optimizer for Spherical Harmonics in 3D Gaussian Splatting
-![PyTorch](https://img.shields.io/badge/-PyTorch-EE4C2C?logo=PyTorch&logoColor=white)&nbsp;
-![CUDA](https://img.shields.io/badge/-CUDA-76B900?logo=NVIDIA&logoColor=white)&nbsp;
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](./LICENSE)
 
-> __SHrank: A Memory-Efficient Optimizer for Spherical Harmonics in 3D Gaussian Splatting__  
 > [Rahul Goel](https://rahulgoel.xyz), [Ahmed H. Mahmoud](https://ahdhn.github.io), [Jonathan Ragan-Kelley](https://people.csail.mit.edu/jrk/), [Frédo Durand](https://people.csail.mit.edu/fredo/)  
 > MIT CSAIL  
 > __[Project page](https://rahul-goel.github.io/shrank)&nbsp;| [Paper (arXiv)](https://arxiv.org/abs/2611.38391)__
